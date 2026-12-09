@@ -991,6 +991,21 @@ button.preset.active {
   line-height: 1.72;
 }
 
+.impact-list-title {
+  display: block;
+  margin: 14px 0 8px;
+  color: #5b6577;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.impact-list-hint {
+  display: block;
+  margin: -4px 0 8px;
+  color: #8a93a3;
+  font-size: 12px;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px;
@@ -2124,4 +2139,289 @@ button.danger {
 }
 @media (prefers-reduced-motion: reduce) {
   .app-drawer[open] .app-drawer-panel { animation: none; }
+}
+
+/* ---- 월말 예상 잔액 차트 ---- */
+.chart-tooltip {
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #d7dee8;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.chart-tooltip-sub {
+  color: #6b7587;
+  font-size: 12px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 6px 0 4px;
+  color: #6b7587;
+  font-size: 12px;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 22px;
+  border-top: 3px solid #2563eb;
+}
+
+.legend-line.dashed {
+  border-top-style: dashed;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f4b860;
+  border: 2px solid #c9811f;
+  box-sizing: border-box;
+}
+
+.legend-band {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  background: rgba(37, 99, 235, 0.14);
+}
+
+/* ---- 다음 달 예상지출 설명 카드 ---- */
+.spend-explain-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+
+.explain-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.explain-stat {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #e4eaf2;
+  border-radius: 8px;
+}
+
+.explain-stat span,
+.explain-stat small {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.explain-stat strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #182233;
+  font-variant-numeric: tabular-nums;
+}
+
+.explain-stat strong.big {
+  color: #1d4ed8;
+  font-size: 26px;
+}
+
+.tone-up {
+  color: #b42318 !important;
+}
+
+.tone-down {
+  color: #1d4ed8 !important;
+}
+
+.big-spends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 22px;
+}
+
+.big-spends-label {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.big-spend-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #334155;
+  font-size: 13px;
+}
+
+.big-spend-chip b {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.explain-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #182233;
+}
+
+.info-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.explain-muted {
+  margin: 10px 0 0;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cmp-item {
+  margin-bottom: 16px;
+}
+
+.cmp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.cmp-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #182233;
+}
+
+.cmp-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-chip.up {
+  color: #b42318;
+  background: #fef3f2;
+  border-color: #fecdca;
+}
+
+.cmp-chip.down {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.cmp-track {
+  position: relative;
+  height: 8px;
+  background: #eaf1ff;
+  border-radius: 4px;
+}
+
+.cmp-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.cmp-fill.up {
+  background: #2563eb;
+}
+
+.cmp-fill.down {
+  background: #93c5fd;
+}
+
+.cmp-avg {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: #64748b;
+  border-radius: 1px;
+  transform: translateX(-1px);
+}
+
+.cmp-sub {
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.cmp-sub b {
+  color: #475569;
+  font-weight: 600;
+}
+
+.why-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid #e4eaf2;
+  font-size: 14px;
+}
+
+.why-row strong {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.why-row.muted {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.why-row.total {
+  border-bottom: none;
+  padding-top: 14px;
+  font-weight: 700;
+}
+
+.why-row.total strong {
+  font-size: 18px;
+  color: #1d4ed8;
+}
+
+@media (max-width: 900px) {
+  .spend-explain-grid,
+  .explain-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

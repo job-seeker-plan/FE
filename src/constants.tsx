@@ -19,6 +19,7 @@ export const expenseCategoryLabels: Record<string, string> = {
   housing: "주거",
   communication: "통신",
   shopping: "쇼핑",
+  leisure: "여가",
   other: "기타"
 };
 

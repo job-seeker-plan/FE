@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { BadgeCheck, CalendarPlus, ChevronLeft, ChevronRight, LineChart, WalletCards } from "lucide-react";
-import { CartesianGrid, Line, LineChart as ReLineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { EventForm, FinanceTransaction, JobEvent, PlanAnalysis, TransactionForm, UserProfile } from "../types";
 import { buildWeekDays, currentWeekStart, formatWon, shiftWeekStart } from "../utils";
 import { DayDetailModal } from "../components/DayDetailModal";
 import { EventFormPanel } from "../components/EventFormPanel";
 import { TransactionFormPanel } from "../components/TransactionFormPanel";
+import { BalanceChart } from "../components/BalanceChart";
+import { SpendExplanation } from "../components/SpendExplanation";
 import { Metric } from "../components/Metric";
 import { Panel } from "../components/Panel";
 
@@ -23,7 +24,6 @@ export function OverviewView({
   const [eventFormModalOpen, setEventFormModalOpen] = useState(false);
   const [transactionFormModalOpen, setTransactionFormModalOpen] = useState(false);
 
-  const chartData = plan?.monthly_cash_flows.map((flow) => ({ month: flow.month, balance: flow.closing_cash })) ?? [];
   const weekDays = buildWeekDays(weekStart, events, financeTransactions);
   const weekEnd = weekDays[6].key;
 
@@ -106,18 +106,8 @@ export function OverviewView({
             <Metric icon={<BadgeCheck />} label="권장 월 지출한도" value={formatWon(plan.recommended_monthly_spend_limit)} />
           </section>
           <section className="dashboard-grid">
-            <Panel title="월별 예상 잔액">
-              <div className="chart">
-                <ResponsiveContainer>
-                  <ReLineChart data={chartData} margin={{ top: 8, right: 18, bottom: 0, left: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#d7dee8" />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 10000)}만`} width={54} />
-                    <Tooltip formatter={(value) => formatWon(Number(value))} />
-                    <Line type="monotone" dataKey="balance" stroke="#2563eb" strokeWidth={3} dot={{ r: 4 }} />
-                  </ReLineChart>
-                </ResponsiveContainer>
-              </div>
+            <Panel title="월말 예상 잔액">
+              <BalanceChart plan={plan} />
             </Panel>
             <Panel title="AI 행동 가이드">
               {plan.guide_personalized && (
@@ -134,6 +124,7 @@ export function OverviewView({
               </div>
             </Panel>
           </section>
+          <SpendExplanation plan={plan} />
         </>
       ) : (
         <Panel title="소비 예측 · AI 가이드">
