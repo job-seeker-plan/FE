@@ -1,5 +1,11 @@
 import type { FinanceTransaction, JobEvent, MonthlyCashFlow } from "./types";
 
+// 소수점 한 자리까지(예: 21.8만원). 작은 차이도 보여야 하는 설명 화면용(formatWon은 만원 단위 반올림).
+export function formatMan(value: number) {
+  const man = value / 10_000;
+  return `${(Math.round(man * 10) / 10).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만원`;
+}
+
 export function formatWon(value: number) {
   return `${Math.round(value / 10_000).toLocaleString("ko-KR")}만원`;
 }

@@ -318,6 +318,7 @@ function App() {
       setFinanceTransactions((current) => [...current, saved].sort((left, right) => left.occurred_on.localeCompare(right.occurred_on)));
       setTransactionForm({ occurred_on: "", type: "expense", category: "food", amount: "", memo: "", deduct_from_available_cash: true });
       await refreshProfile();
+      void refreshPlan();
     } catch {
       setTransactionNotice("가계부 내역을 저장하지 못했어요. 입력값을 다시 확인해 주세요.");
     }
@@ -334,6 +335,7 @@ function App() {
       setFinanceTransactions((current) => current.map((transaction) => transaction.id === updated.id ? updated : transaction).sort((left, right) => left.occurred_on.localeCompare(right.occurred_on)));
       setTransactionForm({ occurred_on: "", type: "expense", category: "food", amount: "", memo: "", deduct_from_available_cash: true });
       await refreshProfile();
+      void refreshPlan();
     } catch {
       setTransactionNotice("가계부 내역을 수정하지 못했어요. 입력값을 다시 확인해 주세요.");
     }
@@ -347,6 +349,7 @@ function App() {
       setFinanceTransactions((current) => current.filter((transaction) => transaction.id !== transactionId));
       setTransactionForm({ occurred_on: "", type: "expense", category: "food", amount: "", memo: "", deduct_from_available_cash: true });
       await refreshProfile();
+      void refreshPlan();
     } catch {
       setTransactionNotice("가계부 내역을 삭제하지 못했어요.");
     }

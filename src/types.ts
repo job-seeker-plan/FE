@@ -92,6 +92,34 @@ export type PlanAnalysis = {
   guide: string;
   guide_personalized: boolean;
   guide_context_count: number;
+  spending_impacts: SpendingImpact[];
+  personal_baseline_spend: number | null;
+  category_comparison: CategoryComparison[];
+  current_month_estimated: boolean;
+  expected_monthly_income: number;
+  income_source: "ledger" | "blend" | "profile";
+  past_balances: { month: string; closing_cash: number }[];
+  balance_bands: { month: string; low: number; high: number }[];
+  recent_income_min: number | null;
+  recent_income_max: number | null;
+  income_volatile: boolean;
+  big_spends: { date: string; label: string; amount: number }[];
+};
+
+export type CategoryComparison = {
+  category: string;
+  label: string;
+  average_won: number;
+  current_won: number;
+  status: "up" | "down" | "flat" | "new";
+  highlights: { date: string; label: string; amount: number }[];
+};
+
+export type SpendingImpact = {
+  feature: string;
+  description: string;
+  impact_won: number;
+  direction: "increase" | "decrease";
 };
 
 export type EventForm = {
