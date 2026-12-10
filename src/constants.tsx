@@ -52,6 +52,19 @@ export const jobCategoryTree: Record<string, string[]> = {
   "생산·제조": ["생산관리", "품질관리", "기계·설비", "공정관리", "연구개발"]
 };
 
+// 채용 시즌 조회용 직무 대분류. AI/app/hiring_agent/collected_postings.py의 JOB_CATEGORIES와 같이 고칠 것.
+export const hiringJobCategories: Record<string, string[]> = {
+  "데이터": ["데이터분석가", "데이터엔지니어", "데이터사이언티스트"],
+  "AI": ["AI/ML연구원", "AI/ML엔지니어", "MLOps엔지니어", "AI서비스개발자"],
+  "개발": ["백엔드개발자", "프론트엔드개발자", "앱개발자", "웹개발자", "소프트웨어개발자"],
+  "서비스기획": ["웹기획", "PL·PM·PO"],
+  "마케팅": ["마케팅기획", "퍼포먼스마케터", "브랜드마케터", "CRM마케터"],
+  "사업·전략": ["사업기획", "전략·리서치"],
+  "디자인": ["UX/UI디자이너", "콘텐츠·브랜드디자이너"],
+  "운영·MD": ["서비스운영", "MD"],
+  "경영지원": ["인사·채용", "총무·법무", "재무·회계·구매"]
+};
+
 export const educationLevels = [
   { value: "any", label: "학력무관" },
   { value: "college", label: "전문대졸" },

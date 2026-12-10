@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { CalendarCheck, CalendarPlus, ChevronDown, RotateCcw, Search, TrendingUp } from "lucide-react";
-import type { CompanySuggestion, HiringSeason, JobEvent, JobFilter, LinkareerRecruitment, LinkareerRecruitmentResult } from "../types";
+import { useState } from "react";
+import { CalendarCheck, CalendarPlus, RotateCcw, Search } from "lucide-react";
+import type { JobEvent, JobFilter, LinkareerRecruitment, LinkareerRecruitmentResult } from "../types";
 import { employmentTypes, jobCategoryTree } from "../constants";
+import { HiringTrend } from "../components/HiringTrend";
 import { Panel } from "../components/Panel";
 import { Select } from "../components/Select";
 import { request } from "../api";
@@ -38,64 +39,6 @@ export function JobsView({ addedJobEventIds, onJobEventAdded }: { addedJobEventI
   const [result, setResult] = useState<LinkareerRecruitmentResult | null>(null);
   const [addingJobId, setAddingJobId] = useState<string | null>(null);
   const [jobEventError, setJobEventError] = useState<string | null>(null);
-
-  // 채용 시즌 정보 - 실시간 공고 검색(위 필터)이랑은 별개로, 회사 하나를 골라서
-  // "이 회사는 보통 언제 채용이 몰리는지" 과거 이력을 보여주는 부분.
-  const [seasonCompany, setSeasonCompany] = useState("");
-  const [seasonJobFamily, setSeasonJobFamily] = useState("");
-  const [seasonResult, setSeasonResult] = useState<HiringSeason | null>(null);
-  const [seasonLoading, setSeasonLoading] = useState(false);
-  const [seasonError, setSeasonError] = useState<string | null>(null);
-  const [seasonDetailOpen, setSeasonDetailOpen] = useState(false);
-  const [jdDetailOpen, setJdDetailOpen] = useState(false);
-
-  // 회사명 자동완성 - 등록된 관심기업(COMPANY_INDUSTRY) 목록 중 부분일치하는 것만
-  // 후보로 보여줌. 등록 안 된 회사명은 애초에 선택할 수 없으니, 오타/미매핑 회사로
-  // 조회를 시도해서 나던 에러도 이 UI로 자연스럽게 막힌다.
-  const [companySuggestions, setCompanySuggestions] = useState<CompanySuggestion[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const suggestionDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (suggestionDebounce.current) clearTimeout(suggestionDebounce.current);
-    if (!seasonCompany.trim()) {
-      setCompanySuggestions([]);
-      return;
-    }
-    suggestionDebounce.current = setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({ q: seasonCompany });
-        const result = await request<CompanySuggestion[]>(`/hiring/companies?${params.toString()}`);
-        setCompanySuggestions(result);
-      } catch {
-        setCompanySuggestions([]);
-      }
-    }, 200);
-    return () => {
-      if (suggestionDebounce.current) clearTimeout(suggestionDebounce.current);
-    };
-  }, [seasonCompany]);
-
-  function selectCompany(company: string) {
-    setSeasonCompany(company);
-    setShowSuggestions(false);
-  }
-
-  async function lookupSeason() {
-    if (!seasonCompany || !seasonJobFamily) return;
-    setSeasonLoading(true);
-    setSeasonError(null);
-    try {
-      const params = new URLSearchParams({ company: seasonCompany, jobFamily: seasonJobFamily });
-      const result = await request<HiringSeason>(`/hiring/season?${params.toString()}`);
-      setSeasonResult(result);
-    } catch (error) {
-      setSeasonError(error instanceof Error ? error.message : String(error));
-      setSeasonResult(null);
-    } finally {
-      setSeasonLoading(false);
-    }
-  }
 
   function updateFilter<K extends keyof JobFilter>(key: K, value: JobFilter[K]) {
     setFilter((current) => ({ ...current, [key]: value }));
@@ -229,109 +172,7 @@ export function JobsView({ addedJobEventIds, onJobEventAdded }: { addedJobEventI
         {!searchError && result && visibleJobs.length === 0 && <div className="jobs-empty-state"><Search size={30} /><strong>현재 페이지에 맞는 공고가 없어요</strong><span>경력·마감 조건을 바꾸거나 다음 페이지를 확인해 주세요.</span></div>}
         {!searchError && !result && <div className="jobs-empty-state"><Search size={30} /><strong>{searched ? "표시할 공고가 없어요" : "조건을 설정해보세요"}</strong><span>{searched ? "검색어·직무·지역을 바꿔 다시 시도해 주세요." : "검색어·직무·지역을 설정하면 공개 채용공고를 불러옵니다."}</span></div>}
       </Panel>
-      <Panel title="채용 시즌 정보">
-        <div className="job-primary-filters">
-          <label className="job-primary-field" style={{ position: "relative" }}>
-            <span>회사명</span>
-            <input
-              placeholder="예: CJ (등록된 관심기업 중에서 골라주세요)"
-              value={seasonCompany}
-              onChange={(event) => setSeasonCompany(event.target.value)}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-            />
-            {showSuggestions && companySuggestions.length > 0 && (
-              <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: "4px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-                {companySuggestions.map((item) => (
-                  <button
-                    type="button"
-                    key={item.company}
-                    onMouseDown={() => selectCompany(item.company)}
-                    style={{ display: "flex", justifyContent: "space-between", width: "100%", padding: "8px 12px", background: "none", border: "none", textAlign: "left", cursor: "pointer", fontSize: "0.9em", color: "#1f2937" }}
-                  >
-                    <span>{item.company}</span>
-                    <span style={{ color: "#9ca3af" }}>{item.industry}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </label>
-          <label className="job-primary-field"><span>직무</span><input placeholder="예: 데이터, IT컨설팅, 서비스기획, 금융IT, 콘텐츠, 물류, 생산관리, MD" value={seasonJobFamily} onChange={(event) => setSeasonJobFamily(event.target.value)} /></label>
-        </div>
-        <button className="job-search-button" type="button" onClick={lookupSeason} disabled={seasonLoading || !seasonCompany || !seasonJobFamily}>
-          <TrendingUp size={17} />{seasonLoading ? "조회 중..." : "채용 시즌 조회"}
-        </button>
-        {seasonError && <p style={{ color: "#dc2626" }}>{seasonError}</p>}
-        {seasonResult && (
-          <div style={{ marginTop: "16px", padding: "20px 22px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", border: "1px solid #dbeafe", borderRadius: "14px" }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "12px" }}>
-              <strong style={{ fontSize: "1.15em", color: "#1e3a8a" }}>{seasonResult.company}</strong>
-              <span style={{ color: "#6b7280", fontSize: "0.95em" }}>· {seasonResult.job_family}</span>
-            </div>
-            {seasonResult.observed_windows.length > 0 && (
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "14px" }}>
-                {seasonResult.observed_windows.map((window) => (
-                  <span key={window} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "#2563eb", color: "#fff", padding: "5px 14px", borderRadius: "999px", fontSize: "0.85em", fontWeight: 600 }}>
-                    <TrendingUp size={13} />{window}
-                  </span>
-                ))}
-              </div>
-            )}
-            <p style={{ fontSize: "1.02em", lineHeight: 1.65, color: "#1f2937", margin: "0 0 12px" }}>{seasonResult.basis}</p>
-            {seasonResult.skill_trend.length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-                {seasonResult.skill_trend.map((item) => (
-                  <span key={item.skill} style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "#fff", border: "1px solid #c7d2fe", color: "#4338ca", padding: "4px 10px", borderRadius: "8px", fontSize: "0.85em", fontWeight: 600 }}>
-                    {item.skill} <span style={{ color: "#9ca3af", fontWeight: 400 }}>{item.count}/{item.n_postings}건</span>
-                  </span>
-                ))}
-              </div>
-            )}
-            <p style={{ fontSize: "0.78em", color: "#9ca3af", margin: "0 0 10px" }}>{seasonResult.caveat}</p>
-            {seasonResult.observed_dates.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setSeasonDetailOpen((current) => !current)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "none", border: "none", padding: 0, color: "#2563eb", fontSize: "0.85em", fontWeight: 600, cursor: "pointer" }}
-                >
-                  <ChevronDown size={14} style={{ transform: seasonDetailOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
-                  {seasonDetailOpen ? "실제 게시일 접기" : `실제 게시일 ${seasonResult.observed_dates.length}건 보기`}
-                </button>
-                {seasonDetailOpen && (
-                  <div style={{ marginTop: "8px", padding: "10px 12px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {seasonResult.observed_dates.map((date) => (
-                      <span key={date} style={{ fontSize: "0.82em", color: "#374151", background: "#f3f4f6", padding: "3px 8px", borderRadius: "6px" }}>{date}</span>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-            {seasonResult.jd_evidence.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setJdDetailOpen((current) => !current)}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "none", border: "none", padding: 0, marginTop: "10px", color: "#2563eb", fontSize: "0.85em", fontWeight: 600, cursor: "pointer" }}
-                >
-                  <ChevronDown size={14} style={{ transform: jdDetailOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
-                  {jdDetailOpen ? "관련 공고 내용 접기" : `관련 공고 내용 ${seasonResult.jd_evidence.length}건 보기`}
-                </button>
-                {jdDetailOpen && (
-                  <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                    {seasonResult.jd_evidence.map((item, index) => (
-                      <div key={index} style={{ padding: "10px 12px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px" }}>
-                        <p style={{ margin: "0 0 4px", fontSize: "0.88em", color: "#1f2937" }}>{item.chunk_text}</p>
-                        <span style={{ fontSize: "0.75em", color: "#9ca3af" }}>{item.posted_date}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-      </Panel>
+      <HiringTrend />
     </section>
   );
 }

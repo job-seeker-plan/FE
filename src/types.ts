@@ -194,33 +194,39 @@ export type TransactionForm = {
   deduct_from_available_cash: boolean;
 };
 
-export type HiringSeasonMonthly = {
-  month: number;
-  posting_count: number;
-  seasonality_share: number;
-};
+export type SkillRow = { skill: string; required: number; preferred: number; stack: number };
 
-export type SkillTrendItem = {
-  skill: string;
-  count: number;
-  n_postings: number;
-};
-
-export type JdEvidenceItem = {
-  chunk_text: string;
+export type HiringPosting = {
+  title: string;
   posted_date: string;
-  distance: number | null;
+  employment_type: string;
+  source_url: string;
+  requirements: string[];
+  preferred: string[];
+  required_keywords: string[];
+  preferred_keywords: string[];
+  stack_keywords: string[];
 };
+
+export type CompanyAdvice = { headline: string; recent: string; change: string; compare: string; prepare: string[] };
 
 export type HiringSeason = {
-  company: string;
+  company_advice: CompanyAdvice | null;
   job_family: string;
   n_postings_analyzed: number;
-  observed_windows: string[];
-  observed_dates: string[];
-  monthly_breakdown: HiringSeasonMonthly[];
-  skill_trend: SkillTrendItem[];
-  jd_evidence: JdEvidenceItem[];
+  composition: string;
+  skills: SkillRow[];
+  companies: {
+    company: string;
+    industry: string;
+    postings: HiringPosting[];
+    n_postings: number;
+    composition: string;
+    skills: SkillRow[];
+    gongchae_months: string;
+    gongchae: { start_date: string; end_date: string | null; source_name: string; source_url: string }[];
+  }[];
+  jd_evidence: { company: string; chunk_text: string; posted_date: string; distance: number | null }[];
   basis: string;
   caveat: string;
 };
@@ -228,4 +234,5 @@ export type HiringSeason = {
 export type CompanySuggestion = {
   company: string;
   industry: string;
+  available_roles: string[];
 };
