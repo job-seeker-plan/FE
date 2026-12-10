@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { request } from "../api";
 import type { CompanyAdvice, CompanySuggestion, HiringPosting, HiringSeason } from "../types";
 import { SuggestInput } from "./SuggestInput";
+import { AnalyzingSteps, stepsDuration } from "./AnalyzingSteps";
 
 type Company = HiringSeason["companies"][number];
 
@@ -74,24 +76,31 @@ function Evidence({ company }: { company: Company }) {
   const shown = unique.filter((p) => !active || p.required_keywords.includes(active) || p.preferred_keywords.includes(active));
   return (
     <div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginBottom: "8px" }}>
-        {["", ...skills].map((name) => <button type="button" key={name} className={name === active ? "active" : "secondary"} aria-pressed={name === active} onClick={() => setSkill(name)}>{name || "전체"}</button>)}
-      </div>
-      <div style={{ maxHeight: "360px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
-        {shown.map((posting) => (
-          <div key={posting.source_url || posting.title + posting.posted_date} style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "9px 12px" }}>
-            <div style={{ fontSize: "0.88em", fontWeight: 600, color: "#1f2937" }}>{posting.title}</div>
-            <div style={muted}>{posting.posted_date} · {posting.employment_type} · <a href={posting.source_url} target="_blank" rel="noreferrer">원문</a></div>
-            {([["필수", posting.requirements], ["우대", posting.preferred]] as const).map(([label, lines]) => lines.length > 0 && (
-              <div key={label} style={{ marginTop: "5px", fontSize: "0.84em", color: "#374151" }}>
-                <strong>{label}</strong>
-                <ul style={{ margin: "2px 0 0", paddingLeft: "18px" }}>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-              </div>
-            ))}
-          </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+        {["", ...skills].map((name) => (
+          <button type="button" key={name} className={name === active ? "active" : "secondary"} aria-pressed={name === active} style={{ borderRadius: "999px", fontWeight: 500, fontSize: "0.82em", padding: "4px 12px" }} onClick={() => setSkill(name)}>{name || "전체"}</button>
         ))}
       </div>
-      <p style={{ ...muted, margin: "6px 0 0" }}>공고 내용을 항목별로 요약해 옮긴 것이에요. 정확한 문구는 원문에서 확인해 주세요.</p>
+      <div style={{ maxHeight: "360px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px", paddingRight: "4px" }}>
+        {shown.map((posting) => (
+          <article key={posting.source_url || posting.title + posting.posted_date} style={{ background: "#f8fafc", borderRadius: "12px", padding: "12px 16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
+              <strong style={{ fontSize: "0.92em", color: "#111827" }}>{posting.title}</strong>
+              <a href={posting.source_url} target="_blank" rel="noreferrer" style={{ fontSize: "0.78em", color: "#2563eb", textDecoration: "none", whiteSpace: "nowrap" }}>원문 ↗</a>
+            </div>
+            <div style={{ display: "flex", gap: "6px", margin: "5px 0 2px" }}>
+              {[posting.posted_date, posting.employment_type].map((text) => <span key={text} style={{ fontSize: "0.74em", color: "#6b7280", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "999px", padding: "1px 8px" }}>{text}</span>)}
+            </div>
+            {([["필수", posting.requirements, "#dbeafe", "#1d4ed8"], ["우대", posting.preferred, "#e5e7eb", "#4b5563"]] as const).map(([label, lines, background, color]) => lines.length > 0 && (
+              <div key={label} style={{ display: "flex", gap: "10px", marginTop: "8px", fontSize: "0.83em", color: "#374151" }}>
+                <span style={{ background, color, fontWeight: 700, borderRadius: "6px", padding: "1px 7px", height: "fit-content", whiteSpace: "nowrap" }}>{label}</span>
+                <ul style={{ margin: 0, paddingLeft: "16px", lineHeight: 1.65 }}>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+              </div>
+            ))}
+          </article>
+        ))}
+      </div>
+      <p style={{ ...muted, margin: "8px 0 0" }}>공고 내용을 항목별로 옮긴 것이에요. 정확한 문구는 원문에서 확인해 주세요.</p>
     </div>
   );
 }
@@ -118,66 +127,93 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
     .filter((item) => item.industry === selected.industry && !companies.some((c) => c.company === item.company))
     .map((item) => item.company);
 
+  const chip = { display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 11px", borderRadius: "999px", fontSize: "0.82em", border: "1px solid #e5e7eb", background: "#fff", color: "#374151" } as const;
+  const rowLabel = { ...muted, width: "92px", flexShrink: 0, paddingTop: "5px" } as const;
+  const chipRow = { display: "flex", flexWrap: "wrap", gap: "6px" } as const;
+  const mine = columns[0];
+  const others = columns.slice(1);
+  const otherN = others.reduce((sum, c) => sum + c.n, 0);
+  const otherShare = (skill: string) => others.reduce((sum, c) => sum + (c.counts.get(skill)?.total ?? 0), 0) / otherN;
+  const percentOf = (share: number) => Math.round(share * 100);
+  const onlyOthers = others
+    .map(({ company, counts }) => ({ name: company.company, skills: topSkills(counts, 20).filter((s) => !mine.counts.has(s)).slice(0, 3) }))
+    .filter((item) => item.skills.length > 0);
+
   const controls = (
-    <>
-      {outsiders.length > 0 && (
-        <label style={{ ...muted, display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "8px", cursor: "pointer" }}>
-          <input type="checkbox" checked={includeOthers} onChange={(event) => setIncludeOthers(event.target.checked)} />
-          다른 업종도 보기 ({outsiders.map((c) => c.company).join(", ")})
-        </label>
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: "12px", marginBottom: "14px" }}>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <span style={rowLabel}>비교 중</span>
+        <div style={chipRow}>
+          {columns.map(({ company, n }, index) => (
+            <span key={company.company} title={`채용 방식: ${company.recruit}`} style={{ ...chip, ...(index === 0 ? { background: "#2563eb", borderColor: "#2563eb", color: "#fff", fontWeight: 600 } : null) }}>
+              {company.company}
+              <span style={{ opacity: 0.75, fontSize: "0.92em" }}>{n}건 · {company.recruit}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      {missing.length > 0 && (
+        <div style={{ display: "flex", gap: "8px" }}>
+          <span style={rowLabel}>공고 없음</span>
+          <div style={chipRow}>
+            {missing.map((name) => <span key={name} style={{ ...chip, borderStyle: "dashed", color: "#9ca3af", background: "transparent" }}>{name}</span>)}
+          </div>
+        </div>
       )}
-      {missing.length > 0 && <p style={{ ...muted, margin: "0 0 6px" }}>같은 업종 중 이 직무 수집 공고가 없는 회사: {missing.join(", ")}</p>}
-    </>
+      {outsiders.length > 0 && (
+        <div style={{ display: "flex", gap: "8px" }}>
+          <span style={rowLabel}>다른 업종</span>
+          <div style={chipRow}>
+            <button type="button" aria-pressed={includeOthers} onClick={() => setIncludeOthers((current) => !current)} style={{ ...chip, cursor: "pointer", borderColor: "#93c5fd", color: "#1d4ed8", fontWeight: 600 }}>
+              {includeOthers ? "− 빼기" : `+ ${outsiders.map((c) => c.company).join(" · ")} 함께 보기`}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
+
   if (ordered.length === 1) {
     return <>{controls}<p style={muted}>같은 업종({selected.industry})에 비교할 회사의 공고가 없어요.</p></>;
   }
+
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div>
       {controls}
-      <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "3px", fontSize: "0.85em" }}>
-        <thead>
-          <tr>
-            <th style={{ textAlign: "left", fontWeight: 500, color: "#6b7280" }}>스킬</th>
-            {columns.map(({ company, n }, index) => (
-              <th key={company.company} style={{ fontWeight: 700, color: index === 0 ? "#1d4ed8" : "#374151" }}>
-                {company.company}
-                <div style={{ ...muted, fontWeight: 400 }}>{company.composition.split(" · ").slice(0, -1).join(" · ")}</div>
-                {n < MIN_SAMPLE && <div style={{ fontSize: "0.75em", color: "#b45309", fontWeight: 600 }}>표본 적음</div>}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style={muted}>채용 방식</td>
-            {columns.map(({ company }) => <td key={company.company} style={{ ...muted, textAlign: "center", padding: "5px" }}>{company.recruit}</td>)}
-          </tr>
-          {skills.map((skill) => (
-            <tr key={skill}>
-              <td style={{ fontWeight: 600, color: "#1f2937" }}>{skill}</td>
-              {columns.map(({ company, counts, n }) => {
-                const count = counts.get(skill)?.total ?? 0;
-                const share = count / n;
-                return (
-                  <td key={company.company} title={`필수 ${counts.get(skill)?.required ?? 0}건 / 필수+우대 ${count}건`} style={{ textAlign: "center", padding: "5px", borderRadius: "6px", background: !count ? "#f3f4f6" : n < MIN_SAMPLE ? "#e5e7eb" : `rgba(37, 99, 235, ${0.18 + share * 0.72})`, color: n >= MIN_SAMPLE && share > 0.5 ? "#fff" : "#374151" }}>
-                    {count ? `${count}/${n}` : "–"}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-          <tr>
-            <td style={{ ...muted, verticalAlign: "top" }}>{selected.company}에는 없는<br />그 회사 스킬</td>
-            {columns.map(({ company, counts }, index) => (
-              <td key={company.company} style={{ ...muted, textAlign: "center", verticalAlign: "top", padding: "5px" }}>
-                {index === 0 ? "" : topSkills(counts, 20).filter((s) => !columns[0].counts.has(s)).slice(0, 3).join(", ") || "–"}
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-      <p style={{ ...muted, margin: "6px 0 0" }}>칸은 "그 스킬을 필수·우대로 적은 공고 / 수집 공고"예요. 3건 미만인 회사는 회색이니 참고만 해 주세요. 채용 방식은 수집 공고 기준이며, 개별은 직무별 수시·상시 공고예요.</p>
+      <div style={{ ...muted, display: "flex", gap: "16px", marginBottom: "6px" }}>
+        {([[selected.company, "#2563eb", mine.n], ["타기업 평균", "#94a3b8", otherN]] as const).map(([label, color, n]) => (
+          <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+            <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: color }} />{label} · {n}건
+          </span>
+        ))}
+      </div>
+      {skills.map((skill) => {
+        const a = percentOf((mine.counts.get(skill)?.total ?? 0) / mine.n);
+        const b = percentOf(otherShare(skill));
+        const dot = (left: number, color: string, size: number) => <span style={{ position: "absolute", left: `${left}%`, top: "50%", width: size, height: size, borderRadius: "50%", background: color, border: "2px solid #fff", transform: "translate(-50%, -50%)", boxSizing: "border-box" }} />;
+        return (
+          <div key={skill} title={`${skill}: ${selected.company} ${a}% / 타기업 평균 ${b}%`} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "7px 0", borderBottom: "1px solid #f3f4f6", fontSize: "0.88em" }}>
+            <span style={{ width: "130px", fontWeight: 600, color: "#1f2937" }}>{skill}</span>
+            <div style={{ position: "relative", flex: 1, height: "18px", margin: "0 8px" }}>
+              <span style={{ position: "absolute", left: 0, right: 0, top: "8px", height: "2px", background: "#e5e7eb" }} />
+              <span style={{ position: "absolute", left: `${Math.min(a, b)}%`, width: `${Math.abs(a - b)}%`, top: "7px", height: "4px", background: a >= b ? "#bfdbfe" : "#e2e8f0" }} />
+              {dot(b, "#94a3b8", 14)}
+              {dot(a, "#2563eb", 16)}
+            </div>
+            <span style={{ width: "100px", textAlign: "right", color: "#6b7280" }}><strong style={{ color: "#1d4ed8" }}>{a}%</strong> · {b}%</span>
+          </div>
+        );
+      })}
+      {mine.n < MIN_SAMPLE && <p style={{ ...muted, color: "#b45309" }}>{selected.company} 공고가 {mine.n}건뿐이라 참고만 해 주세요.</p>}
+      {onlyOthers.length > 0 && (
+        <div style={{ marginTop: "12px" }}>
+          <div style={{ ...muted, marginBottom: "6px" }}>{selected.company}에는 없는 다른 기업의 스킬</div>
+          <div style={chipRow}>
+            {onlyOthers.map((item) => <span key={item.name} style={chip}><strong>{item.name}</strong>{item.skills.join(", ")}</span>)}
+          </div>
+        </div>
+      )}
+      <p style={{ ...muted, margin: "10px 0 0" }}>점이 오른쪽일수록 그 스킬을 적은 공고의 비율이 높아요. 타기업 평균은 비교 중인 회사들의 공고를 합쳐 계산해요. 수집 공고 기준이며, 개별은 직무별 수시·상시 공고예요.</p>
     </div>
   );
 }
@@ -203,10 +239,14 @@ function Advice({ company, jobFamily }: { company: string; jobFamily: string }) 
   }
 
   return (
-    <div style={{ border: "2px solid #2563eb", borderRadius: "12px", overflow: "hidden", marginBottom: "16px", background: "#fff" }}>
-      <button type="button" onClick={() => void toggle()} aria-expanded={open} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "14px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 0, cursor: "pointer", fontSize: "1em", fontWeight: 700 }}>
-        <span>{company} {jobFamily} 준비 조언</span>
-        <span>{open ? "접기 ▲" : "열기 ▼"}</span>
+    <div style={{ border: "1px solid #dbeafe", borderRadius: "14px", overflow: "hidden", marginBottom: "16px", background: "#fff", boxShadow: "0 4px 14px rgba(37, 99, 235, 0.08)" }}>
+      <button type="button" onClick={() => void toggle()} aria-expanded={open} style={{ display: "flex", alignItems: "center", gap: "12px", width: "100%", padding: "14px 16px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", color: "#1e3a8a", border: "none", borderRadius: 0, cursor: "pointer", textAlign: "left" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "34px", height: "34px", borderRadius: "10px", background: "#2563eb", color: "#fff", flexShrink: 0 }}><Sparkles size={18} /></span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: "block", fontSize: "0.98em", fontWeight: 700 }}>{company} {jobFamily} 준비 조언</span>
+          <span style={{ display: "block", fontSize: "0.78em", fontWeight: 400, color: "#6b7280" }}>AI가 수집 공고를 읽고 무엇을 준비할지 정리해요</span>
+        </span>
+        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
       </button>
       {open && (
         <div style={{ padding: "16px 18px" }}>
@@ -240,7 +280,16 @@ export function CompanyInsights({ companies, jobFamily }: { companies: Company[]
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState("");
   const keyword = query.trim().toLowerCase();
-  const selected = companies.find((c) => c.company === picked);
+  const [ready, setReady] = useState("");  // 단계 표시가 끝난 회사
+  useEffect(() => {
+    setReady("");
+    if (!picked) return;
+    let cancelled = false;
+    void stepsDuration(3).then(() => { if (!cancelled) setReady(picked); });
+    return () => { cancelled = true; };
+  }, [picked]);
+  const analyzing = picked !== "" && ready !== picked;
+  const selected = analyzing ? undefined : companies.find((c) => c.company === picked);
   // 이 직무에 공고가 있는 회사만. "카카오"를 치면 카카오뱅크 같은 계열사도 같이 뜬다.
   const suggestions = companies
     .filter((c) => c.company.toLowerCase().includes(keyword))
@@ -259,7 +308,9 @@ export function CompanyInsights({ companies, jobFamily }: { companies: Company[]
           onType={(text) => { setQuery(text); setPicked(""); }}
           onPick={(item) => { setQuery(item.label); setPicked(item.value); }}
         />
-        {selected ? (
+        {analyzing ? (
+          <AnalyzingSteps key={picked} steps={[`${picked} 공고를 읽는 중`, "연도별 흐름을 정리하는 중", "같은 업종과 비교하는 중"]} />
+        ) : selected ? (
           <>
             <h3 style={{ ...heading, marginTop: "12px" }}>{selected.company} 연도별 흐름</h3>
             <Timeline company={selected} />

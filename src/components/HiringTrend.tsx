@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { TrendingUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { hiringJobCategories } from "../constants";
 import type { CompanySuggestion, HiringSeason, SkillRow } from "../types";
 import { CompanyInsights } from "./CompanyInsights";
 import { Panel } from "./Panel";
+import { AnalyzingSteps, stepsDuration } from "./AnalyzingSteps";
 import { SuggestInput, type Suggestion } from "./SuggestInput";
 
 // 필수=진한색, 우대=연한색, 팀 사용 기술(요건 아님)=회색. 색만으로 구분하지 않도록 건수를 항상 같이 적는다.
@@ -115,6 +115,7 @@ export function HiringTrend() {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<HiringSeason | null>(null);
   const [loading, setLoading] = useState(false);
+  const latest = useRef(0);  // 연달아 누르면 마지막 요청만 반영한다
   const [error, setError] = useState<string | null>(null);
   const [availableRoles, setAvailableRoles] = useState<Set<string> | null>(null);
 
@@ -131,17 +132,19 @@ export function HiringTrend() {
     .map(([category]) => category);
 
   async function lookup(job: Suggestion) {
+    const turn = ++latest.current;
     setQuery(job.label);
     setLoading(true);
+    setResult(null);
     setError(null);
     try {
       const params = new URLSearchParams({ company: "전체", jobFamily: job.value });
-      setResult(await request<HiringSeason>(`/hiring/season?${params.toString()}`));
+      const [season] = await Promise.all([request<HiringSeason>(`/hiring/season?${params.toString()}`), stepsDuration(3)]);
+      if (turn === latest.current) setResult(season);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : String(nextError));
-      setResult(null);
+      if (turn === latest.current) setError(nextError instanceof Error ? nextError.message : String(nextError));
     } finally {
-      setLoading(false);
+      if (turn === latest.current) setLoading(false);
     }
   }
 
@@ -173,7 +176,7 @@ export function HiringTrend() {
           return <button type="button" key={category} className={active ? "active" : "secondary"} aria-pressed={active} style={{ borderRadius: "999px", fontWeight: 500, padding: "6px 14px" }} onClick={() => void lookup({ value: category, label: category, hint: "" })}>{category}</button>;
         })}
       </div>
-      {loading && <p style={muted}><TrendingUp size={14} /> 분석 중...</p>}
+      {loading && <AnalyzingSteps key={query} steps={[`${query} 공고를 모으는 중`, "필수·우대 스킬을 세는 중", "회사별로 비교하는 중"]} />}
       {error && <p style={{ color: "#dc2626" }}>{error}</p>}
       {result && (
         <div style={{ marginTop: "16px", padding: "20px 22px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", border: "1px solid #dbeafe", borderRadius: "14px" }}>
