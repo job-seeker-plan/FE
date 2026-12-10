@@ -14,8 +14,8 @@ const STACK = "#cbd5e1";
 // 이보다 적으면 비율(도넛·막대)이 의미가 없어 건수만 보여준다.
 const MIN_FOR_RATIO = 3;
 
-const card = { padding: "12px 14px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "10px", marginBottom: "16px" } as const;
-const heading = { fontSize: "0.95em", margin: "0 0 8px" } as const;
+const card = { padding: "22px 24px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "14px", marginBottom: "28px" } as const;
+const heading = { fontSize: "1em", margin: "0 0 16px" } as const;
 const muted = { fontSize: "0.8em", color: "#6b7280" } as const;
 
 // 직무 입력창에서 함께 찾아 주는 말들. 보여주는 직무는 늘 수집 분류 안에서만 고른다.
@@ -131,6 +131,15 @@ export function HiringTrend() {
     .filter(([, roles]) => availableRoles === null || roles.some((role) => availableRoles.has(role)))
     .map(([category]) => category);
 
+  /** 세부 직무 이름을 그대로 치면 그 직무, 그 밖에는(직군 이름·관련어) 상위 직군으로 검색한다. */
+  function resolveEnter(typed: string): Suggestion | undefined {
+    const keyword = typed.replace(/\s+/g, "").toLowerCase();
+    const exactRole = options.find((item) => item.value.replace(/\s+/g, "").toLowerCase() === keyword);
+    if (exactRole) return exactRole;
+    const category = categories.find((name) => name.toLowerCase() === keyword) ?? options[0]?.hint;
+    return category ? { value: category, label: category, hint: "" } : undefined;
+  }
+
   async function lookup(job: Suggestion) {
     const turn = ++latest.current;
     setQuery(job.label);
@@ -162,6 +171,7 @@ export function HiringTrend() {
       </div>
       <SuggestInput
         width={720}
+        resolveEnter={resolveEnter}
         label="직무"
         placeholder="직무를 입력하고 Enter (예: 데이터, 백엔드, 마케터)"
         value={query}
@@ -179,7 +189,7 @@ export function HiringTrend() {
       {loading && <AnalyzingSteps key={query} steps={[`${query} 공고를 모으는 중`, "필수·우대 스킬을 세는 중", "회사별로 비교하는 중"]} />}
       {error && <p style={{ color: "#dc2626" }}>{error}</p>}
       {result && (
-        <div style={{ marginTop: "16px", padding: "20px 22px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", border: "1px solid #dbeafe", borderRadius: "14px" }}>
+        <div style={{ marginTop: "28px", padding: "28px 30px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", border: "1px solid #dbeafe", borderRadius: "14px" }}>
           <div style={{ marginBottom: "14px" }}>
             <strong style={{ fontSize: "1.15em", color: "#1e3a8a" }}>{result.job_family}</strong>
             {total > 0 && <span style={{ ...muted, marginLeft: "8px" }}>수집 공고 {total}건 ({result.composition})</span>}

@@ -5,7 +5,7 @@ export type Suggestion = { value: string; label: string; hint: string };
 const dropdown = { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: "4px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", maxHeight: "280px", overflowY: "auto" } as const;
 const row = { display: "flex", justifyContent: "space-between", width: "100%", padding: "8px 12px", background: "none", border: "none", textAlign: "left", cursor: "pointer", fontSize: "0.9em", color: "#1f2937" } as const;
 
-export function SuggestInput({ label, placeholder, value, suggestions, emptyText, onType, onPick, width = 420 }: {
+export function SuggestInput({ label, placeholder, value, suggestions, emptyText, onType, onPick, width = 420, resolveEnter }: {
   label: string;
   placeholder: string;
   value: string;
@@ -14,6 +14,8 @@ export function SuggestInput({ label, placeholder, value, suggestions, emptyText
   onType: (text: string) => void;
   onPick: (suggestion: Suggestion) => void;
   width?: number;
+  /** Enter를 눌렀을 때 고를 항목을 직접 정한다. 없으면 첫 추천. */
+  resolveEnter?: (typed: string) => Suggestion | undefined;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -35,7 +37,7 @@ export function SuggestInput({ label, placeholder, value, suggestions, emptyText
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
             const typed = value.trim().toLowerCase();
-            const target = suggestions.find((item) => item.value.toLowerCase() === typed) ?? suggestions[0];
+            const target = resolveEnter?.(typed) ?? suggestions.find((item) => item.value.toLowerCase() === typed) ?? suggestions[0];
             if (typed && target) pick(target);
           }}
         />

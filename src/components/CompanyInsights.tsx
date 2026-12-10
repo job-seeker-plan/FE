@@ -7,8 +7,8 @@ import { AnalyzingSteps, stepsDuration } from "./AnalyzingSteps";
 
 type Company = HiringSeason["companies"][number];
 
-const card = { padding: "12px 14px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "10px", marginBottom: "16px" } as const;
-const heading = { fontSize: "0.95em", margin: "0 0 8px" } as const;
+const card = { padding: "22px 24px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "14px", marginBottom: "28px" } as const;
+const heading = { fontSize: "1em", margin: "0 0 16px" } as const;
 const muted = { fontSize: "0.8em", color: "#6b7280" } as const;
 
 /** 그 공고들에서 스킬이 필수/우대로 몇 번 나왔는지 (팀 사용 기술은 요건이 아니라서 뺀다). */
@@ -81,7 +81,7 @@ function Evidence({ company }: { company: Company }) {
           <button type="button" key={name} className={name === active ? "active" : "secondary"} aria-pressed={name === active} style={{ borderRadius: "999px", fontWeight: 500, fontSize: "0.82em", padding: "4px 12px" }} onClick={() => setSkill(name)}>{name || "전체"}</button>
         ))}
       </div>
-      <div style={{ maxHeight: "360px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px", paddingRight: "4px" }}>
+      <div style={{ maxHeight: "min(240px, 32vh)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px", paddingRight: "4px" }}>
         {shown.map((posting) => (
           <article key={posting.source_url || posting.title + posting.posted_date} style={{ background: "#f8fafc", borderRadius: "12px", padding: "12px 16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px" }}>
@@ -192,7 +192,7 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
         const b = percentOf(otherShare(skill));
         const dot = (left: number, color: string, size: number) => <span style={{ position: "absolute", left: `${left}%`, top: "50%", width: size, height: size, borderRadius: "50%", background: color, border: "2px solid #fff", transform: "translate(-50%, -50%)", boxSizing: "border-box" }} />;
         return (
-          <div key={skill} title={`${skill}: ${selected.company} ${a}% / 타기업 평균 ${b}%`} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "7px 0", borderBottom: "1px solid #f3f4f6", fontSize: "0.88em" }}>
+          <div key={skill} title={`${skill}: ${selected.company} ${a}% / 타기업 평균 ${b}%`} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "11px 0", borderBottom: "1px solid #f3f4f6", fontSize: "0.88em" }}>
             <span style={{ width: "130px", fontWeight: 600, color: "#1f2937" }}>{skill}</span>
             <div style={{ position: "relative", flex: 1, height: "18px", margin: "0 8px" }}>
               <span style={{ position: "absolute", left: 0, right: 0, top: "8px", height: "2px", background: "#e5e7eb" }} />
@@ -239,19 +239,19 @@ function Advice({ company, jobFamily }: { company: string; jobFamily: string }) 
   }
 
   return (
-    <div style={{ border: "1px solid #dbeafe", borderRadius: "14px", overflow: "hidden", marginBottom: "16px", background: "#fff", boxShadow: "0 4px 14px rgba(37, 99, 235, 0.08)" }}>
+    <div style={{ border: "1px solid #dbeafe", borderRadius: "14px", overflow: "hidden", marginBottom: "28px", background: "#fff", boxShadow: "0 4px 14px rgba(37, 99, 235, 0.08)" }}>
       <button type="button" onClick={() => void toggle()} aria-expanded={open} style={{ display: "flex", alignItems: "center", gap: "12px", width: "100%", padding: "14px 16px", background: "linear-gradient(135deg, #eff6ff, #f5f3ff)", color: "#1e3a8a", border: "none", borderRadius: 0, cursor: "pointer", textAlign: "left" }}>
         <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "34px", height: "34px", borderRadius: "10px", background: "#2563eb", color: "#fff", flexShrink: 0 }}><Sparkles size={18} /></span>
         <span style={{ flex: 1 }}>
-          <span style={{ display: "block", fontSize: "0.98em", fontWeight: 700 }}>{company} {jobFamily} 준비 조언</span>
-          <span style={{ display: "block", fontSize: "0.78em", fontWeight: 400, color: "#6b7280" }}>AI가 수집 공고를 읽고 무엇을 준비할지 정리해요</span>
+          <span style={{ display: "block", fontSize: "0.98em", fontWeight: 700 }}>{company} {jobFamily} 직무 · 커리어 전략</span>
+          <span style={{ display: "block", fontSize: "0.78em", fontWeight: 400, color: "#6b7280" }}>수집 공고를 바탕으로 AI가 맞춤 준비 방향을 제안해요</span>
         </span>
         {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
       </button>
       {open && (
         <div style={{ padding: "16px 18px" }}>
           {status === "loading" && <p style={muted}>AI가 {company} 공고를 읽고 정리하는 중이에요...</p>}
-          {status === "error" && <p style={{ color: "#dc2626" }}>조언을 불러오지 못했어요. 닫았다가 다시 열어 주세요.</p>}
+          {status === "error" && <p style={{ color: "#dc2626" }}>커리어 전략을 불러오지 못했어요. 닫았다가 다시 열어 주세요.</p>}
           {advice && (
             <>
               <p style={{ margin: "0 0 14px", fontSize: "1.15em", fontWeight: 800, color: "#1e3a8a", lineHeight: 1.5 }}>{advice.headline}</p>
@@ -316,7 +316,7 @@ export function CompanyInsights({ companies, jobFamily }: { companies: Company[]
             <Timeline company={selected} />
             <p style={{ ...muted, margin: "6px 0 0" }}>{selected.composition} · 전 직군 신입 공채 {selected.gongchae_months}</p>
           </>
-        ) : <p style={{ ...muted, margin: 0 }}>회사를 입력하면 연도별 흐름, 다른 회사와의 비교, 공고 근거가 나와요.</p>}
+        ) : <p style={{ ...muted, margin: 0 }}>회사를 입력하면 연도별 흐름, 다른 회사와의 비교, JD 인사이트가 나와요.</p>}
       </div>
       {selected && (
         <>
@@ -325,7 +325,7 @@ export function CompanyInsights({ companies, jobFamily }: { companies: Company[]
             <Comparison key={selected.company} selected={selected} companies={companies} />
           </div>
           <div style={card}>
-            <h3 style={heading}>공고 근거 · {selected.company}</h3>
+            <h3 style={heading}>JD 인사이트 · {selected.company}</h3>
             <Evidence key={selected.company} company={selected} />
           </div>
           <Advice key={selected.company} company={selected.company} jobFamily={jobFamily} />
