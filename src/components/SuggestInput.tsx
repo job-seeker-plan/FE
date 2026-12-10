@@ -5,7 +5,7 @@ export type Suggestion = { value: string; label: string; hint: string };
 const dropdown = { position: "absolute", top: "100%", left: 0, right: 0, zIndex: 10, marginTop: "4px", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", maxHeight: "280px", overflowY: "auto" } as const;
 const row = { display: "flex", justifyContent: "space-between", width: "100%", padding: "8px 12px", background: "none", border: "none", textAlign: "left", cursor: "pointer", fontSize: "0.9em", color: "#1f2937" } as const;
 
-export function SuggestInput({ label, placeholder, value, suggestions, emptyText, onType, onPick }: {
+export function SuggestInput({ label, placeholder, value, suggestions, emptyText, onType, onPick, width = 420 }: {
   label: string;
   placeholder: string;
   value: string;
@@ -13,6 +13,7 @@ export function SuggestInput({ label, placeholder, value, suggestions, emptyText
   emptyText: string;
   onType: (text: string) => void;
   onPick: (suggestion: Suggestion) => void;
+  width?: number;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -22,7 +23,7 @@ export function SuggestInput({ label, placeholder, value, suggestions, emptyText
   }
 
   return (
-    <div className="job-primary-filters" style={{ gridTemplateColumns: "minmax(0, 420px)" }}>
+    <div className="job-primary-filters" style={{ gridTemplateColumns: `minmax(0, ${width}px)` }}>
       <label className="job-primary-field" style={{ position: "relative" }}>
         <span>{label}</span>
         <input

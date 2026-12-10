@@ -224,6 +224,7 @@ export type HiringSeason = {
     composition: string;
     skills: SkillRow[];
     gongchae_months: string;
+    recruit: string;
     gongchae: { start_date: string; end_date: string | null; source_name: string; source_url: string }[];
   }[];
   jd_evidence: { company: string; chunk_text: string; posted_date: string; distance: number | null }[];

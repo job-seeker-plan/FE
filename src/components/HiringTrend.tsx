@@ -49,7 +49,7 @@ const searchWords: Record<string, string> = {
 
 type JobOption = Suggestion;
 
-/** 입력한 말이 이름이나 관련 검색어에 들어 있는 대분류·세부 직무. 공고가 없는 직무는 뺀다. */
+/** 입력한 말이 이름·대분류·관련 검색어에 들어 있는 세부 직무. 공고가 없는 직무는 뺀다. */
 function findJobs(query: string, available: Set<string> | null): JobOption[] {
   const keyword = query.replace(/\s+/g, "").toLowerCase();
   const matches = (text: string) => !keyword || text.replace(/\s+/g, "").toLowerCase().includes(keyword);
@@ -59,7 +59,6 @@ function findJobs(query: string, available: Set<string> | null): JobOption[] {
     if (withPostings.length === 0) continue;
     const found = matches(category) ? withPostings : withPostings.filter((role) => matches(role) || searchWords[role]?.split(" ").some(matches));
     if (found.length === 0) continue;
-    if (matches(category)) options.push({ value: category, label: `${category} 전체`, hint: "대분류" });
     options.push(...found.map((role) => ({ value: role, label: role, hint: category })));
   }
   return options;
@@ -126,7 +125,10 @@ export function HiringTrend() {
       .catch(() => setAvailableRoles(null));
   }, []);
 
-  const options = findJobs(query.replace(/ 전체$/, ""), availableRoles);
+  const options = findJobs(query, availableRoles);
+  const categories = Object.entries(hiringJobCategories)
+    .filter(([, roles]) => availableRoles === null || roles.some((role) => availableRoles.has(role)))
+    .map(([category]) => category);
 
   async function lookup(job: Suggestion) {
     setQuery(job.label);
@@ -147,8 +149,16 @@ export function HiringTrend() {
   const showRatio = total >= MIN_FOR_RATIO;
 
   return (
-    <Panel title="채용 트렌드 분석">
+    <Panel title="직무 트렌드 분석">
+      <div className="jobs-filter-header">
+        <div>
+          <span className="eyebrow">JOB TREND</span>
+          <h2>변화하는 직무 트렌드를 한눈에 확인해보세요</h2>
+          <p style={{ ...muted, margin: "4px 0 0" }}>직무를 고르면 요구 스킬이 보이고, 같은 업종 기업끼리 비교할 수도 있어요.</p>
+        </div>
+      </div>
       <SuggestInput
+        width={720}
         label="직무"
         placeholder="직무를 입력하고 Enter (예: 데이터, 백엔드, 마케터)"
         value={query}
@@ -157,6 +167,12 @@ export function HiringTrend() {
         onType={setQuery}
         onPick={(job) => void lookup(job)}
       />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "8px" }}>
+        {categories.map((category) => {
+          const active = result?.job_family === category;
+          return <button type="button" key={category} className={active ? "active" : "secondary"} aria-pressed={active} style={{ borderRadius: "999px", fontWeight: 500, padding: "6px 14px" }} onClick={() => void lookup({ value: category, label: category, hint: "" })}>{category}</button>;
+        })}
+      </div>
       {loading && <p style={muted}><TrendingUp size={14} /> 분석 중...</p>}
       {error && <p style={{ color: "#dc2626" }}>{error}</p>}
       {result && (

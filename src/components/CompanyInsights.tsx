@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { request } from "../api";
-import type { CompanyAdvice, HiringPosting, HiringSeason } from "../types";
+import type { CompanyAdvice, CompanySuggestion, HiringPosting, HiringSeason } from "../types";
 import { SuggestInput } from "./SuggestInput";
 
 type Company = HiringSeason["companies"][number];
@@ -96,15 +96,45 @@ function Evidence({ company }: { company: Company }) {
   );
 }
 
-/** 선택한 회사를 첫 열에 두고, 나머지 회사 전체를 한 표에서 비교한다. 같은 업종을 앞에 둔다. */
+// 이보다 적은 회사는 비율이 과장돼 보여서 회색으로 두고 "표본 적음"을 붙인다.
+const MIN_SAMPLE = 3;
+
+/** 선택한 회사를 첫 열에 두고 같은 업종 회사와 비교한다. 다른 업종은 체크해야 나온다. */
 function Comparison({ selected, companies }: { selected: Company; companies: Company[] }) {
-  const others = companies.filter((c) => c.company !== selected.company);
-  const ordered = [selected, ...others.filter((c) => c.industry === selected.industry), ...others.filter((c) => c.industry !== selected.industry)];
+  const [includeOthers, setIncludeOthers] = useState(false);
+  const [registered, setRegistered] = useState<CompanySuggestion[]>([]);
+  useEffect(() => {
+    request<CompanySuggestion[]>("/hiring/companies?q=").then(setRegistered).catch(() => setRegistered([]));
+  }, []);
+
+  const rest = companies.filter((c) => c.company !== selected.company);
+  const peers = rest.filter((c) => c.industry === selected.industry);
+  const outsiders = rest.filter((c) => c.industry !== selected.industry);
+  const ordered = [selected, ...peers, ...(includeOthers ? outsiders : [])];
   const columns = ordered.map((c) => ({ company: c, counts: countSkills(c.postings), n: c.postings.length }));
   const skills = topSkills(columns[0].counts, 8);
-  if (others.length === 0) return <p style={muted}>이 직무는 비교할 다른 회사의 공고가 없어요.</p>;
+  // 같은 업종인데 이 직무 공고가 없어 표에 안 나오는 회사
+  const missing = registered
+    .filter((item) => item.industry === selected.industry && !companies.some((c) => c.company === item.company))
+    .map((item) => item.company);
+
+  const controls = (
+    <>
+      {outsiders.length > 0 && (
+        <label style={{ ...muted, display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "8px", cursor: "pointer" }}>
+          <input type="checkbox" checked={includeOthers} onChange={(event) => setIncludeOthers(event.target.checked)} />
+          다른 업종도 보기 ({outsiders.map((c) => c.company).join(", ")})
+        </label>
+      )}
+      {missing.length > 0 && <p style={{ ...muted, margin: "0 0 6px" }}>같은 업종 중 이 직무 수집 공고가 없는 회사: {missing.join(", ")}</p>}
+    </>
+  );
+  if (ordered.length === 1) {
+    return <>{controls}<p style={muted}>같은 업종({selected.industry})에 비교할 회사의 공고가 없어요.</p></>;
+  }
   return (
     <div style={{ overflowX: "auto" }}>
+      {controls}
       <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "3px", fontSize: "0.85em" }}>
         <thead>
           <tr>
@@ -112,12 +142,17 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
             {columns.map(({ company, n }, index) => (
               <th key={company.company} style={{ fontWeight: 700, color: index === 0 ? "#1d4ed8" : "#374151" }}>
                 {company.company}
-                <div style={{ ...muted, fontWeight: 400 }}>{n}건 · {company.industry}</div>
+                <div style={{ ...muted, fontWeight: 400 }}>{company.composition.split(" · ").slice(0, -1).join(" · ")}</div>
+                {n < MIN_SAMPLE && <div style={{ fontSize: "0.75em", color: "#b45309", fontWeight: 600 }}>표본 적음</div>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <td style={muted}>채용 방식</td>
+            {columns.map(({ company }) => <td key={company.company} style={{ ...muted, textAlign: "center", padding: "5px" }}>{company.recruit}</td>)}
+          </tr>
           {skills.map((skill) => (
             <tr key={skill}>
               <td style={{ fontWeight: 600, color: "#1f2937" }}>{skill}</td>
@@ -125,7 +160,7 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
                 const count = counts.get(skill)?.total ?? 0;
                 const share = count / n;
                 return (
-                  <td key={company.company} title={`필수 ${counts.get(skill)?.required ?? 0}건 / 필수+우대 ${count}건`} style={{ textAlign: "center", padding: "5px", borderRadius: "6px", background: count ? `rgba(37, 99, 235, ${0.18 + share * 0.72})` : "#f3f4f6", color: share > 0.5 ? "#fff" : "#374151" }}>
+                  <td key={company.company} title={`필수 ${counts.get(skill)?.required ?? 0}건 / 필수+우대 ${count}건`} style={{ textAlign: "center", padding: "5px", borderRadius: "6px", background: !count ? "#f3f4f6" : n < MIN_SAMPLE ? "#e5e7eb" : `rgba(37, 99, 235, ${0.18 + share * 0.72})`, color: n >= MIN_SAMPLE && share > 0.5 ? "#fff" : "#374151" }}>
                     {count ? `${count}/${n}` : "–"}
                   </td>
                 );
@@ -142,7 +177,7 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
           </tr>
         </tbody>
       </table>
-      <p style={{ ...muted, margin: "6px 0 0" }}>칸은 "그 스킬을 필수·우대로 적은 공고 / 수집 공고"예요. 공고가 1~2건인 회사는 참고만 해 주세요.</p>
+      <p style={{ ...muted, margin: "6px 0 0" }}>칸은 "그 스킬을 필수·우대로 적은 공고 / 수집 공고"예요. 3건 미만인 회사는 회색이니 참고만 해 주세요. 채용 방식은 수집 공고 기준이며, 개별은 직무별 수시·상시 공고예요.</p>
     </div>
   );
 }
@@ -235,8 +270,8 @@ export function CompanyInsights({ companies, jobFamily }: { companies: Company[]
       {selected && (
         <>
           <div style={card}>
-            <h3 style={heading}>{selected.company} vs 다른 기업</h3>
-            <Comparison selected={selected} companies={companies} />
+            <h3 style={heading}>{selected.company} vs 같은 업종 · {selected.industry}</h3>
+            <Comparison key={selected.company} selected={selected} companies={companies} />
           </div>
           <div style={card}>
             <h3 style={heading}>공고 근거 · {selected.company}</h3>
