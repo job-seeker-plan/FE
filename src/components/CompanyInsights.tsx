@@ -107,10 +107,13 @@ function Evidence({ company }: { company: Company }) {
 
 // 이보다 적은 회사는 비율이 과장돼 보여서 회색으로 두고 "표본 적음"을 붙인다.
 const MIN_SAMPLE = 3;
+// "비교 중" 줄에 처음 보여줄 회사 수(선택한 회사 포함).
+const CHIP_LIMIT = 6;
 
 /** 선택한 회사를 첫 열에 두고 같은 업종 회사와 비교한다. 다른 업종은 체크해야 나온다. */
 function Comparison({ selected, companies }: { selected: Company; companies: Company[] }) {
   const [includeOthers, setIncludeOthers] = useState(false);
+  const [showAllChips, setShowAllChips] = useState(false);
   const [registered, setRegistered] = useState<CompanySuggestion[]>([]);
   useEffect(() => {
     request<CompanySuggestion[]>("/hiring/companies?q=").then(setRegistered).catch(() => setRegistered([]));
@@ -132,41 +135,56 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
   const chipRow = { display: "flex", flexWrap: "wrap", gap: "6px" } as const;
   const mine = columns[0];
   const others = columns.slice(1);
+  // 칩이 너무 길어지지 않게 공고가 많은 순으로 CHIP_LIMIT개만 보여주고 나머지는 "더 보기"로 접는다(표에는 전부 반영).
+  const sortedOthers = [...others].sort((a, b) => b.n - a.n);
+  const visibleColumns = showAllChips ? [mine, ...sortedOthers] : [mine, ...sortedOthers.slice(0, CHIP_LIMIT - 1)];
+  const hiddenCount = showAllChips ? 0 : Math.max(0, columns.length - visibleColumns.length);
+  const otherIndustries = [...new Set(outsiders.map((c) => c.industry))].filter(Boolean).slice(0, 5).join(" · ");
   const otherN = others.reduce((sum, c) => sum + c.n, 0);
   const otherShare = (skill: string) => others.reduce((sum, c) => sum + (c.counts.get(skill)?.total ?? 0), 0) / otherN;
   const percentOf = (share: number) => Math.round(share * 100);
-  const onlyOthers = others
-    .map(({ company, counts }) => ({ name: company.company, skills: topSkills(counts, 20).filter((s) => !mine.counts.has(s)).slice(0, 3) }))
-    .filter((item) => item.skills.length > 0);
+  // 선택한 회사에는 없는데 다른 회사 2곳 이상이 상위 스킬로 요구하는 것만, 많은 순으로 8개(공고 3건 미만 회사는 제외).
+  const missingSkills = (() => {
+    const tally = new Map<string, number>();
+    others.filter((c) => c.n >= MIN_SAMPLE).forEach(({ counts }) => {
+      topSkills(counts, 10).filter((s) => !mine.counts.has(s)).forEach((s) => tally.set(s, (tally.get(s) ?? 0) + 1));
+    });
+    return [...tally.entries()].filter(([, count]) => count >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  })();
 
   const controls = (
     <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px 14px", background: "#f8fafc", border: "1px solid #eef2f7", borderRadius: "12px", marginBottom: "14px" }}>
       <div style={{ display: "flex", gap: "8px" }}>
         <span style={rowLabel}>비교 중</span>
         <div style={chipRow}>
-          {columns.map(({ company, n }, index) => (
+          {visibleColumns.map(({ company, n }, index) => (
             <span key={company.company} title={`채용 방식: ${company.recruit}`} style={{ ...chip, ...(index === 0 ? { background: "#2563eb", borderColor: "#2563eb", color: "#fff", fontWeight: 600 } : null) }}>
               {company.company}
-              <span style={{ opacity: 0.75, fontSize: "0.92em" }}>{n}건 · {company.recruit}</span>
+              <span style={{ opacity: 0.75, fontSize: "0.92em" }}>{n}건</span>
             </span>
           ))}
+          {hiddenCount > 0 && (
+            <button type="button" onClick={() => setShowAllChips(true)} style={{ ...chip, cursor: "pointer", color: "#6b7280", borderStyle: "dashed" }}>+ {hiddenCount}곳 더 보기</button>
+          )}
+          {showAllChips && columns.length > CHIP_LIMIT && (
+            <button type="button" onClick={() => setShowAllChips(false)} style={{ ...chip, cursor: "pointer", color: "#6b7280", borderStyle: "dashed" }}>접기</button>
+          )}
         </div>
       </div>
       {missing.length > 0 && (
         <div style={{ display: "flex", gap: "8px" }}>
           <span style={rowLabel}>공고 없음</span>
-          <div style={chipRow}>
-            {missing.map((name) => <span key={name} style={{ ...chip, borderStyle: "dashed", color: "#9ca3af", background: "transparent" }}>{name}</span>)}
-          </div>
+          <span style={{ ...muted, fontSize: "0.82em", paddingTop: "5px" }}>{missing.join(", ")}</span>
         </div>
       )}
       {outsiders.length > 0 && (
         <div style={{ display: "flex", gap: "8px" }}>
           <span style={rowLabel}>다른 업종</span>
           <div style={chipRow}>
-            <button type="button" aria-pressed={includeOthers} onClick={() => setIncludeOthers((current) => !current)} style={{ ...chip, cursor: "pointer", borderColor: "#93c5fd", color: "#1d4ed8", fontWeight: 600 }}>
-              {includeOthers ? "− 빼기" : `+ ${outsiders.map((c) => c.company).join(" · ")} 함께 보기`}
+            <button type="button" aria-pressed={includeOthers} onClick={() => setIncludeOthers((current) => !current)} title={outsiders.map((c) => c.company).join(" · ")} style={{ ...chip, cursor: "pointer", borderColor: "#93c5fd", color: "#1d4ed8", fontWeight: 600 }}>
+              {includeOthers ? "− 빼기" : `+ 다른 업종 ${outsiders.length}곳 함께 보기`}
             </button>
+            {!includeOthers && <span style={{ ...muted, fontSize: "0.82em", paddingTop: "5px" }}>{otherIndustries}</span>}
           </div>
         </div>
       )}
@@ -205,11 +223,11 @@ function Comparison({ selected, companies }: { selected: Company; companies: Com
         );
       })}
       {mine.n < MIN_SAMPLE && <p style={{ ...muted, color: "#b45309" }}>{selected.company} 공고가 {mine.n}건뿐이라 참고만 해 주세요.</p>}
-      {onlyOthers.length > 0 && (
+      {missingSkills.length > 0 && (
         <div style={{ marginTop: "12px" }}>
-          <div style={{ ...muted, marginBottom: "6px" }}>{selected.company}에는 없는 다른 기업의 스킬</div>
+          <div style={{ ...muted, marginBottom: "6px" }}>{selected.company}에는 없는데 다른 기업 여러 곳이 요구하는 스킬</div>
           <div style={chipRow}>
-            {onlyOthers.map((item) => <span key={item.name} style={chip}><strong>{item.name}</strong>{item.skills.join(", ")}</span>)}
+            {missingSkills.map(([skill, count]) => <span key={skill} style={chip}>{skill}<span style={{ opacity: 0.7, fontSize: "0.92em" }}>{count}곳</span></span>)}
           </div>
         </div>
       )}

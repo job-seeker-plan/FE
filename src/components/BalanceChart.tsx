@@ -46,18 +46,27 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
   }
   const row = payload[0].payload;
   const isForecast = row.income !== undefined;
+  const title = `${Number(row.month.slice(0, 4))}년 ${Number(row.month.slice(5))}월 말${row.isCurrent ? " (이번 달)" : ""}`;
+  const line = { display: "flex", justifyContent: "space-between", gap: 16 } as const;
   return (
-    <div className="chart-tooltip">
-      <strong>{row.month}{row.isCurrent ? " (이번 달 말)" : ""}</strong>
+    <div className="chart-tooltip" style={{ minWidth: 160 }}>
+      <div className="chart-tooltip-sub" style={{ marginBottom: 2 }}>{title}</div>
       {isForecast ? (
         <>
-          <div>예상 잔액 {formatMan(row.forecast ?? 0)}</div>
-          {row.band && <div className="chart-tooltip-sub">예상 범위 {formatMan(row.band[0])} ~ {formatMan(row.band[1])}</div>}
-          <div className="chart-tooltip-sub">수입 +{formatMan(row.income ?? 0)} · 지출 -{formatMan(row.spend ?? 0)}</div>
-          {(row.eventCost ?? 0) > 0 && <div className="chart-tooltip-sub">일정 비용 -{formatMan(row.eventCost ?? 0)}</div>}
+          <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3 }}>{formatMan(row.forecast ?? 0)}</div>
+          <div className="chart-tooltip-sub" style={{ marginBottom: 6 }}>예상 잔액</div>
+          <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 6 }}>
+            <div style={line}><span className="chart-tooltip-sub">수입</span><span>+{formatMan(row.income ?? 0)}</span></div>
+            <div style={line}><span className="chart-tooltip-sub">지출</span><span>-{formatMan(row.spend ?? 0)}</span></div>
+            {(row.eventCost ?? 0) > 0 && <div style={line}><span className="chart-tooltip-sub">일정 비용</span><span style={{ color: "#c9811f" }}>-{formatMan(row.eventCost ?? 0)}</span></div>}
+          </div>
+          {row.band && <div className="chart-tooltip-sub" style={{ marginTop: 6 }}>범위 {formatMan(row.band[0])} ~ {formatMan(row.band[1])}</div>}
         </>
       ) : (
-        <div>월말 잔액(가계부 기준) {formatMan(row.actual ?? 0)}</div>
+        <>
+          <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3 }}>{formatMan(row.actual ?? 0)}</div>
+          <div className="chart-tooltip-sub">월말 잔액 (가계부 기준)</div>
+        </>
       )}
     </div>
   );
@@ -86,6 +95,12 @@ export function BalanceChart({ plan }: { plan: PlanAnalysis }) {
   const rows = buildRows(plan);
   const hasBand = rows.some((row) => row.band);
   const hasActual = rows.some((row) => row.actual !== undefined);
+  // y축 범위를 데이터보다 위아래로 넉넉히 넓혀서, 예상 범위(음영)가 상대적으로 얇아 보이게 한다.
+  const values = rows.flatMap((row) => [row.actual, row.forecast, ...(row.band ?? [])]).filter((value): value is number => value != null);
+  const lowest = Math.min(0, ...values);   // 0원 선은 항상 보이게
+  const highest = Math.max(0, ...values);
+  const padding = Math.max((highest - lowest) * 0.25, 100000);
+  const yDomain: [number, number] | ["auto", "auto"] = values.length > 0 ? [lowest - padding, highest + padding] : ["auto", "auto"];
   return (
     <>
       <div className="chart">
@@ -93,7 +108,7 @@ export function BalanceChart({ plan }: { plan: PlanAnalysis }) {
           <ComposedChart data={rows} margin={{ top: 8, right: 18, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#d7dee8" />
             <XAxis dataKey="month" interval={0} tickFormatter={(month: string) => `${month.slice(2, 4)}.${month.slice(5)}`} />
-            <YAxis tickFormatter={(value) => `${Math.round(Number(value) / 10000)}만`} width={54} />
+            <YAxis domain={yDomain} tickFormatter={(value) => `${Math.round(Number(value) / 10000)}만`} width={54} />
             <ReferenceLine y={0} stroke="#94a3b8" />
             <Tooltip content={<ChartTooltip />} />
             {hasBand && <Area type="linear" dataKey="band" stroke="none" fill="#2563eb" fillOpacity={0.12} isAnimationActive={false} connectNulls={false} />}
